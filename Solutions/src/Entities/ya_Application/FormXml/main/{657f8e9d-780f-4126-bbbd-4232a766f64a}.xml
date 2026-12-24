@@ -1,0 +1,309 @@
+<?xml version="1.0" encoding="utf-8"?>
+<forms xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <systemform>
+    <formid>{657f8e9d-780f-4126-bbbd-4232a766f64a}</formid>
+    <IntroducedVersion>1.0</IntroducedVersion>
+    <FormPresentation>1</FormPresentation>
+    <FormActivationState>1</FormActivationState>
+    <form headerdensity="HighWithControls">
+      <tabs>
+        <tab verticallayout="true" id="{6c5bdef8-6b1c-406e-86a4-e678a53764e0}" IsUserDefined="1">
+          <labels>
+            <label description="全般" languagecode="1041" />
+          </labels>
+          <columns>
+            <column width="100%">
+              <sections>
+                <section showlabel="false" showbar="false" IsUserDefined="0" id="{912727d9-82a2-402e-ba7e-a5e01dc8eecd}" columns="11">
+                  <labels>
+                    <label description="全般" languagecode="1041" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{5f2d6ed7-6c8b-4e2a-bdfb-4d6ecb912833}">
+                        <labels>
+                          <label description="ID" languagecode="1041" />
+                        </labels>
+                        <control id="ya_id" classid="{4273EDBD-AC1D-40d3-9FB2-095C621B552D}" datafieldname="ya_id" disabled="true" />
+                      </cell>
+                      <cell id="{79ff5a40-2a7f-412d-bb8c-b3857e8fd6e8}" visible="false" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="所有者" languagecode="1041" />
+                        </labels>
+                        <control id="ownerid" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="ownerid" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{baded8c3-91fd-4386-9e79-cb8708e847f4}" locklevel="0" rowspan="1" colspan="1">
+                        <labels>
+                          <label description="申請者" languagecode="1041" />
+                        </labels>
+                        <control id="createdby" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="createdby" disabled="false" />
+                      </cell>
+                      <cell id="{1af6b644-94d3-4473-a778-289a44f19c43}" locklevel="0" rowspan="1" colspan="1">
+                        <labels>
+                          <label description="申請日" languagecode="1041" />
+                        </labels>
+                        <control id="ya_appliedon" classid="{5B773807-9FB2-42DB-97C3-7A91EFF8ADFF}" datafieldname="ya_appliedon" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{26e81856-2335-4199-8261-77323c6ed95c}" locklevel="0" rowspan="1" colspan="2">
+                        <labels>
+                          <label description="申請理由" languagecode="1041" />
+                        </labels>
+                        <control id="ya_reason" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="ya_reason" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{2b9d446c-9942-48e5-a048-515b7bf72ecd}" locklevel="0" rowspan="1" colspan="1">
+                        <labels>
+                          <label description="通勤距離(km)" languagecode="1041" />
+                        </labels>
+                        <control id="ya_distance_km" classid="{C6D124CA-7EDA-4A60-AEA9-7FB8D318B68F}" datafieldname="ya_distance_km" disabled="false" />
+                      </cell>
+                      <cell id="{d88d3bd1-f77c-46a5-961d-f5e3eab60ba6}" locklevel="0" rowspan="1" colspan="1">
+                        <labels>
+                          <label description="所要時間(分)" languagecode="1041" />
+                        </labels>
+                        <control id="ya_duration_minute" classid="{C6D124CA-7EDA-4A60-AEA9-7FB8D318B68F}" datafieldname="ya_duration_minute" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{cd5d7073-1a8a-42b9-ae7c-7d278999ac8d}" locklevel="0" rowspan="1" colspan="1">
+                        <labels>
+                          <label description="利用開始日" languagecode="1041" />
+                        </labels>
+                        <control id="ya_startdate" classid="{5B773807-9FB2-42DB-97C3-7A91EFF8ADFF}" datafieldname="ya_startdate" disabled="false" />
+                      </cell>
+                      <cell id="{74a060bd-9655-43e2-963b-f84268ccde95}" locklevel="0" rowspan="1" colspan="1">
+                        <labels>
+                          <label description="利用終了日" languagecode="1041" />
+                        </labels>
+                        <control id="ya_enddate" classid="{5B773807-9FB2-42DB-97C3-7A91EFF8ADFF}" datafieldname="ya_enddate" disabled="false" />
+                      </cell>
+                    </row>
+                    <row><cell id="{726d5a51-052d-5d55-aba1-9263a830d60a}" locklevel="0" colspan="2" rowspan="1"><labels><label description="駐車場所" languagecode="1041" /></labels><control id="ya_parkinglot" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="ya_parkinglot" disabled="false" /></cell></row>
+                  </rows>
+                </section>
+                <section name="null_section_7" id="19d78e6c-0a4b-49fd-a422-ace9a261c589" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115">
+                  <labels>
+                    <label description="車両情報" languagecode="1041" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{bb5488de-602d-4bfa-b75b-63f8c3c9ebe0}" locklevel="0" rowspan="1" colspan="1">
+                        <labels>
+                          <label description="自動車登録番号又は車両番号" languagecode="1041" />
+                        </labels>
+                        <control id="ya_registrationnumber" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="ya_registrationnumber" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{8006f376-9f3f-4cad-a7ad-40db741f5704}" locklevel="0" rowspan="1" colspan="1">
+                        <labels>
+                          <label description="種類" languagecode="1041" />
+                        </labels>
+                        <control id="ya_carclass" classid="{3EF39988-22BB-4F0B-BBBE-64B5A3748AEE}" datafieldname="ya_carclass" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{65bd654a-bc85-420a-91de-ad43ec1005e0}" locklevel="0" rowspan="1" colspan="1">
+                        <labels>
+                          <label description="メーカー" languagecode="1041" />
+                        </labels>
+                        <control id="ya_manufacturer" classid="{3EF39988-22BB-4F0B-BBBE-64B5A3748AEE}" datafieldname="ya_manufacturer" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{0246058c-deef-4300-8599-ddbab76eef5b}" locklevel="0" rowspan="1" colspan="1">
+                        <labels>
+                          <label description="車種" languagecode="1041" />
+                        </labels>
+                        <control id="ya_model" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="ya_model" disabled="false" />
+                      </cell>
+                    </row>
+                    <row><cell id="{01636fa8-ce4f-5079-a282-0e450f4cde3b}" locklevel="0" colspan="1" rowspan="1"><labels><label description="車検の有効期限" languagecode="1041" /></labels><control id="ya_inspectionexpiry" classid="{5B773807-9FB2-42DB-97C3-7A91EFF8ADFF}" datafieldname="ya_inspectionexpiry" disabled="false" /></cell></row>
+                  </rows>
+                </section>
+                <section name="null_section_6" id="685415be-b22c-4baf-b4bb-85494da60f5e" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="11" labelwidth="115">
+                  <labels>
+                    <label description="自賠責保険" languagecode="1041" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{1b60f93d-7002-4d1d-a2a3-b7e6fdda4575}" locklevel="0" rowspan="1" colspan="2">
+                        <labels>
+                          <label description="保険会社" languagecode="1041" />
+                        </labels>
+                        <control id="ya_insurance" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="ya_insurance" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{e62f342c-3ea0-462a-94a3-3e01519c93f3}" locklevel="0" rowspan="1" colspan="2">
+                        <labels>
+                          <label description="証明書番号" languagecode="1041" />
+                        </labels>
+                        <control id="ya_certificatenumber" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="ya_certificatenumber" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{b7ced727-f216-4cc5-ba3b-9c47a3b78524}" locklevel="0" rowspan="1" colspan="1">
+                        <labels>
+                          <label description="期間開始日" languagecode="1041" />
+                        </labels>
+                        <control id="ya_startdatetime" classid="{5B773807-9FB2-42DB-97C3-7A91EFF8ADFF}" datafieldname="ya_startdatetime" disabled="false" />
+                      </cell>
+                      <cell id="{08d7b3f7-a1d4-41ab-8670-eb39e18e3cdf}" locklevel="0" rowspan="1" colspan="1">
+                        <labels>
+                          <label description="期間終了日" languagecode="1041" />
+                        </labels>
+                        <control id="ya_enddatetime" classid="{5B773807-9FB2-42DB-97C3-7A91EFF8ADFF}" datafieldname="ya_enddatetime" disabled="false" />
+                      </cell>
+                    </row>
+                  </rows>
+                </section>
+                <section name="null_section_5" id="8fbf9df2-ce62-41e2-a179-025adf69aaf7" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115">
+                  <labels>
+                    <label description="任意保険" languagecode="1041" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{8832f83c-1a90-4840-aca9-fd159e456e23}" locklevel="0" rowspan="1" colspan="1">
+                        <labels>
+                          <label description="任意保険" languagecode="1041" />
+                        </labels>
+                        <control id="ya_voluntaryinsurance" classid="{0A7FF475-B016-4687-9CE5-042BFDBD6519}" datafieldname="ya_voluntaryinsurance" disabled="false" />
+                      </cell>
+                    </row>
+                    <row><cell id="{8b8eb5d2-5a8b-54ab-8228-c52b9c127a7b}" locklevel="0" colspan="1" rowspan="1"><labels><label description="期間終了日" languagecode="1041" /></labels><control id="ya_voluntaryexpiry" classid="{5B773807-9FB2-42DB-97C3-7A91EFF8ADFF}" datafieldname="ya_voluntaryexpiry" disabled="false" /></cell></row>
+                  </rows>
+                </section>
+                <section name="null_section_4" id="76bcd47b-f6c2-465c-a322-a6fac49f85c9" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115">
+                  <labels>
+                    <label description="運転免許証" languagecode="1041" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{498ee20c-aca1-4d51-8db7-bf26312ad04c}" locklevel="0" rowspan="1" colspan="1">
+                        <labels>
+                          <label description="運転免許証番号" languagecode="1041" />
+                        </labels>
+                        <control id="ya_licensenumber" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="ya_licensenumber" disabled="false" />
+                      </cell>
+                    </row>
+                    <row>
+                      <cell id="{171fecfc-0c31-479f-a3bc-1eb1c7cc43d2}" locklevel="0" rowspan="4" colspan="1">
+                        <labels>
+                          <label description="交通事故・違反歴" languagecode="1041" />
+                        </labels>
+                        <control id="ya_history" classid="{E0DECE4B-6FC8-4A8F-A065-082708572369}" datafieldname="ya_history" disabled="false" />
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+                <section name="null_section_3" id="6cd39e98-6c88-4e65-939f-0845525775cd" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="1" labelwidth="115">
+                  <labels>
+                    <label description="備考" languagecode="1041" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{c7368740-22e0-4d00-a550-571592c0c955}" locklevel="0" rowspan="4" colspan="1" showlabel="false">
+                        <labels>
+                          <label description="備考" languagecode="1041" />
+                        </labels>
+                        <control id="ya_notes" classid="{E0DECE4B-6FC8-4A8F-A065-082708572369}" datafieldname="ya_notes" disabled="false" />
+                      </cell>
+                    </row>
+                    <row />
+                    <row />
+                    <row />
+                  </rows>
+                </section>
+                <section name="null_section_8" id="40756754-9bcf-4407-815b-5f59f32eefcd" IsUserDefined="0" locklevel="0" showlabel="true" showbar="false" layout="varwidth" celllabelalignment="Left" celllabelposition="Left" columns="11" labelwidth="115">
+                  <labels>
+                    <label description="承認" languagecode="1041" />
+                  </labels>
+                  <rows>
+                    <row>
+                      <cell id="{07e25d98-65e7-4de0-9ed0-87d6b3447380}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="承認者" languagecode="1041" />
+                        </labels>
+                        <control id="ya_approvedby" classid="{270BD3DB-D9AF-4782-9025-509E298DEC0A}" datafieldname="ya_approvedby" disabled="false" />
+                      </cell>
+                      <cell id="{020b3150-254d-4a33-92bd-2570200e634d}" locklevel="0" colspan="1" rowspan="1">
+                        <labels>
+                          <label description="承認日" languagecode="1041" />
+                        </labels>
+                        <control id="ya_approvedon" classid="{5B773807-9FB2-42DB-97C3-7A91EFF8ADFF}" datafieldname="ya_approvedon" disabled="true" />
+                      </cell>
+                    </row>
+                    <row><cell id="{fc484f5d-94ae-57c4-bad2-06f6c8f79d58}" locklevel="0" colspan="2" rowspan="1"><labels><label description="申請の状況" languagecode="1041" /></labels><control id="ya_approvalstatus" classid="{3EF39988-22BB-4F0B-BBBE-64B5A3748AEE}" datafieldname="ya_approvalstatus" disabled="false" /></cell></row>
+                    <row><cell id="{a93cd0f5-6d33-543b-9b8c-e277672b1952}" locklevel="0" colspan="2" rowspan="1"><labels><label description="承認のコメント" languagecode="1041" /></labels><control id="ya_approvalcomment" classid="{4273EDBD-AC1D-40D3-9FB2-095C621B552D}" datafieldname="ya_approvalcomment" disabled="true" /></cell></row>
+                  </rows>
+                </section>
+              </sections>
+            </column>
+          </columns>
+        </tab>
+      </tabs>
+      <header id="{471e0e7f-b1d9-4157-8b7f-7dc30bd1dca2}" celllabelposition="Top" columns="111" labelwidth="115" celllabelalignment="Left">
+        <rows>
+          <row>
+            <cell id="{a339d1b8-a893-4f31-8d3e-8897be76e0c6}" showlabel="false">
+              <labels>
+                <label description="" languagecode="1041" />
+              </labels>
+            </cell>
+            <cell id="{344691cd-a4ea-4346-afcb-e7b2a6dca21b}" showlabel="false">
+              <labels>
+                <label description="" languagecode="1041" />
+              </labels>
+            </cell>
+            <cell id="{801e923b-f44b-4671-8c9f-888cdef1e5f0}" showlabel="false">
+              <labels>
+                <label description="" languagecode="1041" />
+              </labels>
+            </cell>
+          </row>
+        </rows>
+      </header>
+      <footer id="{7a4afbde-e787-409c-9e27-ebfc71d261fa}" celllabelposition="Top" columns="111" labelwidth="115" celllabelalignment="Left">
+        <rows>
+          <row>
+            <cell id="{948b3435-3e62-4190-87af-6fe223a8c106}" showlabel="false">
+              <labels>
+                <label description="" languagecode="1041" />
+              </labels>
+            </cell>
+            <cell id="{b78cd913-6a55-4353-9716-34d9392d247a}" showlabel="false">
+              <labels>
+                <label description="" languagecode="1041" />
+              </labels>
+            </cell>
+            <cell id="{3edb9d13-1c46-4aa7-b4a6-3bef12884cbc}" showlabel="false">
+              <labels>
+                <label description="" languagecode="1041" />
+              </labels>
+            </cell>
+          </row>
+        </rows>
+      </footer>
+      <DisplayConditions Order="0" FallbackForm="true">
+        <Everyone />
+      </DisplayConditions>
+    </form>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>1</CanBeDeleted>
+    <LocalizedNames>
+      <LocalizedName description="情報" languagecode="1041" />
+    </LocalizedNames>
+    <Descriptions>
+      <Description description="このエンティティ用のフォームです。" languagecode="1041" />
+    </Descriptions>
+  </systemform>
+</forms>
