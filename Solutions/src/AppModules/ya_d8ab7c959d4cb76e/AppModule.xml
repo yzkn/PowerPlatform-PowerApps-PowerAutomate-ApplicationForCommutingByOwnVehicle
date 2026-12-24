@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AppModule>
+  <UniqueName>ya_d8ab7c959d4cb76e</UniqueName>
+  <IntroducedVersion>1.0.0.0</IntroducedVersion>
+  <WebResourceId>953b9fac-1e5e-e611-80d6-00155ded156f</WebResourceId>
+  <OptimizedFor></OptimizedFor>
+  <statecode>0</statecode>
+  <statuscode>1</statuscode>
+  <FormFactor>1</FormFactor>
+  <ClientType>4</ClientType>
+  <NavigationType>0</NavigationType>
+  <AppModuleComponents>
+    <AppModuleComponent type="1" schemaName="ya_application" />
+    <AppModuleComponent type="1" schemaName="ya_pass" />
+    <AppModuleComponent type="62" schemaName="ya_393c87f5b68cfdb0" />
+  </AppModuleComponents>
+  <AppModuleRoleMaps>
+    <Role id="{119f245c-3cc8-4b62-b31c-d1a046ced15d}" />
+    <Role id="{627090ff-40a3-4053-8790-584edc5be201}" />
+  </AppModuleRoleMaps>
+  <LocalizedNames>
+    <LocalizedName description="マイカー通勤申請" languagecode="1041" />
+  </LocalizedNames>
+  <appelements>
+    <appelement uniquename="ya_ya_d8ab7c959d4cb76e_canvasappid_ya__5f863">
+      <canvasappid>
+        <name>ya__5f863</name>
+      </canvasappid>
+      <iscustomizable>1</iscustomizable>
+      <name>ya_ya_d8ab7c959d4cb76e_canvasappid_ya__5f863</name>
+    </appelement>
+  </appelements>
+</AppModule>

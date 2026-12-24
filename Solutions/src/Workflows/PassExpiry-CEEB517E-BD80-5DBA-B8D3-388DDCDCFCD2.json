@@ -1,0 +1,413 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ya_shareddataverse_dangozaka"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_office365": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ya_sharedoffice365_dangozaka"
+        },
+        "api": {
+          "name": "shared_office365"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "Dangozaka 管理者のメール (ya_dangozaka_adminmail)": {
+          "defaultValue": "なし",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ya_dangozaka_adminmail",
+            "description": "フローが失敗したときの通知の宛先。「なし」にすると通知しない"
+          }
+        },
+        "Dangozaka 期限の通知の日数 (ya_dangozaka_noticedays)": {
+          "defaultValue": 30,
+          "type": "Int",
+          "metadata": {
+            "schemaName": "ya_dangozaka_noticedays",
+            "description": "許可証の有効期限の何日前に、申請者へ知らせるか"
+          }
+        }
+      },
+      "triggers": {
+        "毎朝 8 時": {
+          "type": "Recurrence",
+          "recurrence": {
+            "frequency": "Day",
+            "interval": 1,
+            "schedule": {
+              "hours": [
+                "8"
+              ],
+              "minutes": [
+                0
+              ]
+            },
+            "timeZone": "Tokyo Standard Time"
+          }
+        }
+      },
+      "actions": {
+        "駐車許可証の期限の管理の処理": {
+          "runAfter": {},
+          "type": "Scope",
+          "actions": {
+            "今日": {
+              "runAfter": {},
+              "type": "Compose",
+              "inputs": "@formatDateTime(convertTimeZone(utcNow(), 'UTC', 'Tokyo Standard Time'), 'yyyy-MM-dd')"
+            },
+            "期限切れの許可証の一覧": {
+              "runAfter": {
+                "今日": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "ya_passes",
+                  "$select": "ya_passid,ya_id,ya_registrationnumber,ya_validuntil,ya_noticedfor,_ownerid_value",
+                  "$filter": "statecode eq 0 and ya_passstatus eq 100000000 and ya_validuntil lt @{outputs('今日')}"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "期限切れの許可証": {
+              "runAfter": {
+                "期限切れの許可証の一覧": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Foreach",
+              "foreach": "@outputs('期限切れの許可証の一覧')?['body/value']",
+              "runtimeConfiguration": {
+                "concurrency": {
+                  "repetitions": 5
+                }
+              },
+              "actions": {
+                "期限切れの許可証の所有者": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "systemusers",
+                      "$select": "fullname,internalemailaddress",
+                      "$filter": "systemuserid eq @{items('期限切れの許可証')?['_ownerid_value']}",
+                      "$top": 1
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "期限切れの許可証のメールがあるとき": {
+                  "runAfter": {
+                    "期限切れの許可証の所有者": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "If",
+                  "expression": {
+                    "not": {
+                      "equals": [
+                        "@empty(first(outputs('期限切れの許可証の所有者')?['body/value'])?['internalemailaddress'])",
+                        true
+                      ]
+                    }
+                  },
+                  "actions": {
+                    "期限切れの許可証を知らせる": {
+                      "runAfter": {},
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_office365",
+                          "operationId": "SendEmailV2",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                        },
+                        "parameters": {
+                          "emailMessage/To": "@first(outputs('期限切れの許可証の所有者')?['body/value'])?['internalemailaddress']",
+                          "emailMessage/Subject": "[マイカー通勤申請] 駐車許可証の期限が切れました",
+                          "emailMessage/Body": "<p>@{first(outputs('期限切れの許可証の所有者')?['body/value'])?['fullname']} さん</p><p>駐車許可証の有効期限が切れたため、無効になりました。</p><p>更新した保険・車検の期限を申請書に入力し、「申請の状況」をもう一度「申請中」にして保存してください。承認されると、許可証の期限が延びます。</p><p>許可証: @{items('期限切れの許可証')?['ya_id']}<br>車両番号: @{items('期限切れの許可証')?['ya_registrationnumber']}<br>有効期限: @{items('期限切れの許可証')?['ya_validuntil']}</p>"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  }
+                },
+                "期限切れの許可証を記録する": {
+                  "runAfter": {
+                    "期限切れの許可証のメールがあるとき": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateOnlyRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "ya_passes",
+                      "recordId": "@items('期限切れの許可証')?['ya_passid']",
+                      "item/ya_passstatus": 100000001
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              }
+            },
+            "期限が近い許可証の一覧": {
+              "runAfter": {
+                "期限切れの許可証": [
+                  "Succeeded",
+                  "Failed"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "ya_passes",
+                  "$select": "ya_passid,ya_id,ya_registrationnumber,ya_validuntil,ya_noticedfor,_ownerid_value",
+                  "$filter": "statecode eq 0 and ya_passstatus eq 100000000 and ya_validuntil ge @{outputs('今日')} and ya_validuntil le @{addDays(outputs('今日'), parameters('Dangozaka 期限の通知の日数 (ya_dangozaka_noticedays)'), 'yyyy-MM-dd')}"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "まだ知らせていない許可証": {
+              "runAfter": {
+                "期限が近い許可証の一覧": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Query",
+              "inputs": {
+                "from": "@outputs('期限が近い許可証の一覧')?['body/value']",
+                "where": "@not(equals(coalesce(item()?['ya_noticedfor'], ''), item()?['ya_validuntil']))"
+              }
+            },
+            "期限が近い許可証": {
+              "runAfter": {
+                "まだ知らせていない許可証": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Foreach",
+              "foreach": "@body('まだ知らせていない許可証')",
+              "runtimeConfiguration": {
+                "concurrency": {
+                  "repetitions": 5
+                }
+              },
+              "actions": {
+                "期限が近い許可証の所有者": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "systemusers",
+                      "$select": "fullname,internalemailaddress",
+                      "$filter": "systemuserid eq @{items('期限が近い許可証')?['_ownerid_value']}",
+                      "$top": 1
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "期限が近い許可証のメールがあるとき": {
+                  "runAfter": {
+                    "期限が近い許可証の所有者": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "If",
+                  "expression": {
+                    "not": {
+                      "equals": [
+                        "@empty(first(outputs('期限が近い許可証の所有者')?['body/value'])?['internalemailaddress'])",
+                        true
+                      ]
+                    }
+                  },
+                  "actions": {
+                    "期限が近い許可証を知らせる": {
+                      "runAfter": {},
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "host": {
+                          "connectionName": "shared_office365",
+                          "operationId": "SendEmailV2",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                        },
+                        "parameters": {
+                          "emailMessage/To": "@first(outputs('期限が近い許可証の所有者')?['body/value'])?['internalemailaddress']",
+                          "emailMessage/Subject": "[マイカー通勤申請] 駐車許可証の期限が近づいています",
+                          "emailMessage/Body": "<p>@{first(outputs('期限が近い許可証の所有者')?['body/value'])?['fullname']} さん</p><p>駐車許可証の有効期限が近づいています。</p><p>更新した保険・車検の期限を申請書に入力し、「申請の状況」をもう一度「申請中」にして保存してください。承認されると、許可証の期限が延びます。</p><p>許可証: @{items('期限が近い許可証')?['ya_id']}<br>車両番号: @{items('期限が近い許可証')?['ya_registrationnumber']}<br>有効期限: @{items('期限が近い許可証')?['ya_validuntil']}</p>"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {}
+                  }
+                },
+                "期限が近い許可証を記録する": {
+                  "runAfter": {
+                    "期限が近い許可証のメールがあるとき": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateOnlyRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "ya_passes",
+                      "recordId": "@items('期限が近い許可証')?['ya_passid']",
+                      "item/ya_noticedfor": "@items('期限が近い許可証')?['ya_validuntil']"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              }
+            },
+            "期限切れの処理の確認": {
+              "runAfter": {
+                "期限が近い許可証": [
+                  "Succeeded",
+                  "Failed"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@actions('期限切れの許可証')?['status']",
+                  "Failed"
+                ]
+              },
+              "actions": {
+                "期限切れの処理の失敗を伝える": {
+                  "runAfter": {},
+                  "type": "Compose",
+                  "inputs": "@int('期限切れの許可証の処理に失敗')"
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            }
+          }
+        },
+        "失敗したときの処理": {
+          "runAfter": {
+            "駐車許可証の期限の管理の処理": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "type": "Scope",
+          "actions": {
+            "管理者のメールがあるとき": {
+              "runAfter": {},
+              "type": "If",
+              "expression": {
+                "contains": [
+                  "@parameters('Dangozaka 管理者のメール (ya_dangozaka_adminmail)')",
+                  "@@"
+                ]
+              },
+              "actions": {
+                "管理者に通知する": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_office365",
+                      "operationId": "SendEmailV2",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                    },
+                    "parameters": {
+                      "emailMessage/To": "@parameters('Dangozaka 管理者のメール (ya_dangozaka_adminmail)')",
+                      "emailMessage/Subject": "[Dangozaka] 期限の処理に失敗しました",
+                      "emailMessage/Body": "<p>フロー「駐車許可証の期限の管理」の実行に失敗しました。</p><p><a href=\"https://make.powerautomate.com/environments/@{workflow()?['tags']?['environmentName']}/flows/@{workflow()?['name']}/runs/@{workflow()?['run']?['name']}\">実行の詳細</a></p>"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "失敗で終了する": {
+              "runAfter": {
+                "管理者のメールがあるとき": [
+                  "Succeeded",
+                  "Failed",
+                  "TimedOut",
+                  "Skipped"
+                ]
+              },
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "message": "期限の処理に失敗しました"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<savedqueries xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <savedquery>
+    <IsCustomizable>1</IsCustomizable>
+    <CanBeDeleted>0</CanBeDeleted>
+    <isquickfindquery>1</isquickfindquery>
+    <isprivate>0</isprivate>
+    <isdefault>1</isdefault>
+    <savedqueryid>{1805b69d-8c17-4d37-9bb3-7b3174ffd716}</savedqueryid>
+    <layoutxml>
+      <grid name="resultset" jump="ya_id" select="1" icon="1" preview="1">
+        <row name="result" id="ya_applicationid">
+          <cell name="ya_id" width="300" />
+          <cell name="createdon" width="125" />
+          <cell name="createdby" width="100" />
+          <cell name="ya_appliedon" width="100" />
+          <cell name="ya_reason" width="100" />
+          <cell name="ya_distance_km" width="130" />
+          <cell name="ya_duration_minute" width="123" />
+          <cell name="ya_registrationnumber" width="273" />
+          <cell name="ya_manufacturer" width="119" />
+          <cell name="ya_carclass" width="175" />
+          <cell name="ya_model" width="100" />
+          <cell name="ya_insurance" width="147" />
+          <cell name="ya_certificatenumber" width="161" />
+          <cell name="ya_startdatetime" width="161" />
+          <cell name="ya_enddatetime" width="161" />
+          <cell name="ya_voluntaryinsurance" width="100" />
+          <cell name="ya_licensenumber" width="138" />
+          <cell name="ya_history" width="152" />
+          <cell name="ya_notes" width="100" />
+          <cell name="ya_startdate" width="110" />
+          <cell name="ya_enddate" width="110" />
+        </row>
+      </grid>
+    </layoutxml>
+    <querytype>4</querytype>
+    <fetchxml>
+      <fetch version="1.0" mapping="logical">
+        <entity name="ya_application">
+          <attribute name="ya_applicationid" />
+          <attribute name="ya_id" />
+          <attribute name="createdon" />
+          <order attribute="ya_id" descending="false" />
+          <filter type="and">
+            <condition attribute="statecode" operator="eq" value="0" />
+          </filter>
+          <filter type="or" isquickfindfields="1">
+            <condition attribute="ya_id" operator="like" value="{0}" />
+            <condition attribute="ya_registrationnumber" operator="like" value="{0}" />
+            <condition attribute="ya_model" operator="like" value="{0}" />
+          </filter>
+          <attribute name="createdby" />
+          <attribute name="ya_appliedon" />
+          <attribute name="ya_reason" />
+          <attribute name="ya_distance_km" />
+          <attribute name="ya_duration_minute" />
+          <attribute name="ya_registrationnumber" />
+          <attribute name="ya_manufacturer" />
+          <attribute name="ya_carclass" />
+          <attribute name="ya_model" />
+          <attribute name="ya_insurance" />
+          <attribute name="ya_certificatenumber" />
+          <attribute name="ya_startdatetime" />
+          <attribute name="ya_enddatetime" />
+          <attribute name="ya_voluntaryinsurance" />
+          <attribute name="ya_licensenumber" />
+          <attribute name="ya_history" />
+          <attribute name="ya_notes" />
+          <attribute name="ya_startdate" />
+          <attribute name="ya_enddate" />
+        </entity>
+      </fetch>
+    </fetchxml>
+    <IntroducedVersion>1.0</IntroducedVersion>
+    <LocalizedNames>
+      <LocalizedName description="アクティブな申請書の簡易検索" languagecode="1041" />
+    </LocalizedNames>
+  </savedquery>
+</savedqueries>

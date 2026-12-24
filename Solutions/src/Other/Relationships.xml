@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<EntityRelationships xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <EntityRelationship Name="business_unit_ya_application" />
+  <EntityRelationship Name="business_unit_ya_pass" />
+  <EntityRelationship Name="FileAttachment_ya_Application_ya_VoluntaryInsurance" />
+  <EntityRelationship Name="lk_ya_application_createdby" />
+  <EntityRelationship Name="lk_ya_application_modifiedby" />
+  <EntityRelationship Name="lk_ya_pass_createdby" />
+  <EntityRelationship Name="lk_ya_pass_modifiedby" />
+  <EntityRelationship Name="owner_ya_application" />
+  <EntityRelationship Name="owner_ya_pass" />
+  <EntityRelationship Name="team_ya_application" />
+  <EntityRelationship Name="team_ya_pass" />
+  <EntityRelationship Name="user_ya_application" />
+  <EntityRelationship Name="user_ya_pass" />
+  <EntityRelationship Name="ya_Application_ApprovedBy_SystemUser" />
+  <EntityRelationship Name="ya_Pass_ya_Application_ya_Application" />
+</EntityRelationships>

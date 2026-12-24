@@ -1,0 +1,14 @@
+<environmentvariabledefinition schemaname="ya_dangozaka_noticedays">
+  <defaultvalue>30</defaultvalue>
+  <description default="許可証の有効期限の何日前に、申請者へ知らせるか">
+    <label description="許可証の有効期限の何日前に、申請者へ知らせるか" languagecode="1041" />
+  </description>
+  <displayname default="Dangozaka 期限の通知の日数">
+    <label description="Dangozaka 期限の通知の日数" languagecode="1041" />
+  </displayname>
+  <introducedversion>1.1.0.0</introducedversion>
+  <iscustomizable>1</iscustomizable>
+  <isrequired>0</isrequired>
+  <secretstore>0</secretstore>
+  <type>100000001</type>
+</environmentvariabledefinition>

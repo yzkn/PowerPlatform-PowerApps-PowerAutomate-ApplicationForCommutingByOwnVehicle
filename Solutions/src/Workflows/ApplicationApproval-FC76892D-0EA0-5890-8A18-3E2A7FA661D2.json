@@ -1,0 +1,856 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ya_shareddataverse_dangozaka"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_approvals": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ya_sharedapprovals_dangozaka"
+        },
+        "api": {
+          "name": "shared_approvals"
+        }
+      },
+      "shared_office365": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ya_sharedoffice365_dangozaka"
+        },
+        "api": {
+          "name": "shared_office365"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "Dangozaka 管理者のメール (ya_dangozaka_adminmail)": {
+          "defaultValue": "なし",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ya_dangozaka_adminmail",
+            "description": "フローが失敗したときの通知の宛先。「なし」にすると通知しない"
+          }
+        }
+      },
+      "triggers": {
+        "申請中になったとき": {
+          "type": "OpenApiConnectionWebhook",
+          "inputs": {
+            "host": {
+              "connectionName": "shared_commondataserviceforapps",
+              "operationId": "SubscribeWebhookTrigger",
+              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+            },
+            "parameters": {
+              "subscriptionRequest/message": 4,
+              "subscriptionRequest/entityname": "ya_application",
+              "subscriptionRequest/scope": 4,
+              "subscriptionRequest/filteringattributes": "ya_approvalstatus",
+              "subscriptionRequest/filterexpression": "ya_approvalstatus eq 100000001"
+            },
+            "authentication": "@parameters('$authentication')"
+          }
+        }
+      },
+      "actions": {
+        "マイカー通勤申請の承認の処理": {
+          "runAfter": {},
+          "type": "Scope",
+          "actions": {
+            "申請書": {
+              "runAfter": {},
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "ya_applications",
+                  "recordId": "@triggerOutputs()?['body/ya_applicationid']"
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "description": "日付だけの列は、トリガーの値では 1 日ずれることがあるので、読み直した値を使う"
+            },
+            "承認の実行を記録する": {
+              "runAfter": {
+                "申請書": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateOnlyRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "ya_applications",
+                  "recordId": "@triggerOutputs()?['body/ya_applicationid']",
+                  "item/ya_approvalrun": "@workflow()?['run']?['name']",
+                  "item/ya_approvalcomment": "",
+                  "item/ya_appliedon": "@coalesce(outputs('申請書')?['body/ya_appliedon'], utcNow())"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "申請者": {
+              "runAfter": {
+                "承認の実行を記録する": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "systemusers",
+                  "recordId": "@outputs('申請書')?['body/_createdby_value']",
+                  "$select": "fullname,internalemailaddress"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "足りない項目": {
+              "runAfter": {
+                "申請者": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Query",
+              "inputs": {
+                "from": "@createArray(if(empty(outputs('申請書')?['body/_ya_approvedby_value']), '承認者', ''), if(empty(outputs('申請書')?['body/ya_registrationnumber']), '車両番号', ''), if(empty(outputs('申請書')?['body/ya_startdate']), '利用開始日', ''), if(empty(outputs('申請書')?['body/ya_enddate']), '利用終了日', ''), if(empty(outputs('申請書')?['body/ya_enddatetime']), '自賠責保険の期間終了日', ''), if(empty(outputs('申請書')?['body/ya_inspectionexpiry']), '車検の有効期限', ''))",
+                "where": "@not(empty(item()))"
+              }
+            },
+            "足りない項目があるとき": {
+              "runAfter": {
+                "足りない項目": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "greater": [
+                  "@length(body('足りない項目'))",
+                  0
+                ]
+              },
+              "actions": {
+                "入力不足を記録する": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateOnlyRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "ya_applications",
+                      "recordId": "@triggerOutputs()?['body/ya_applicationid']",
+                      "item/ya_approvalstatus": 100000004,
+                      "item/ya_approvalcomment": "次の項目を入力してください: @{join(body('足りない項目'), '、')}"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "入力不足を申請者に知らせる": {
+                  "runAfter": {
+                    "入力不足を記録する": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_office365",
+                      "operationId": "SendEmailV2",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                    },
+                    "parameters": {
+                      "emailMessage/To": "@outputs('申請者')?['body/internalemailaddress']",
+                      "emailMessage/Subject": "[マイカー通勤申請] 申請を差し戻しました",
+                      "emailMessage/Body": "<p>@{outputs('申請者')?['body/fullname']} さん</p><p>次の項目を入力して、「申請の状況」をもう一度「申請中」にしてください。</p><p>@{join(body('足りない項目'), '、')}</p><p>申請書: @{outputs('申請書')?['body/ya_id']}<br>車両番号: @{outputs('申請書')?['body/ya_registrationnumber']}</p>"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "入力不足で終わる": {
+                  "runAfter": {
+                    "入力不足を申請者に知らせる": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "本人が承認者のとき": {
+              "runAfter": {
+                "足りない項目があるとき": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@outputs('申請書')?['body/_ya_approvedby_value']",
+                  "@outputs('申請書')?['body/_createdby_value']"
+                ]
+              },
+              "actions": {
+                "本人の承認を記録する": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateOnlyRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "ya_applications",
+                      "recordId": "@triggerOutputs()?['body/ya_applicationid']",
+                      "item/ya_approvalstatus": 100000004,
+                      "item/ya_approvalcomment": "申請者本人は承認者になれません。別の承認者を選んでください。"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "本人の承認を申請者に知らせる": {
+                  "runAfter": {
+                    "本人の承認を記録する": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_office365",
+                      "operationId": "SendEmailV2",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                    },
+                    "parameters": {
+                      "emailMessage/To": "@outputs('申請者')?['body/internalemailaddress']",
+                      "emailMessage/Subject": "[マイカー通勤申請] 申請を差し戻しました",
+                      "emailMessage/Body": "<p>@{outputs('申請者')?['body/fullname']} さん</p><p>申請者本人は承認者になれません。別の承認者を選んで、もう一度申請してください。</p><p>申請書: @{outputs('申請書')?['body/ya_id']}<br>車両番号: @{outputs('申請書')?['body/ya_registrationnumber']}</p>"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "本人の承認で終わる": {
+                  "runAfter": {
+                    "本人の承認を申請者に知らせる": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "期限": {
+              "runAfter": {
+                "本人が承認者のとき": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Compose",
+              "inputs": [
+                "@if(empty(outputs('申請書')?['body/ya_enddate']), '', convertTimeZone(outputs('申請書')?['body/ya_enddate'], 'UTC', 'Tokyo Standard Time', 'yyyy-MM-dd'))",
+                "@if(empty(outputs('申請書')?['body/ya_enddatetime']), '', convertTimeZone(outputs('申請書')?['body/ya_enddatetime'], 'UTC', 'Tokyo Standard Time', 'yyyy-MM-dd'))",
+                "@if(empty(outputs('申請書')?['body/ya_inspectionexpiry']), '', formatDateTime(outputs('申請書')?['body/ya_inspectionexpiry'], 'yyyy-MM-dd'))",
+                "@if(empty(outputs('申請書')?['body/ya_voluntaryexpiry']), '', formatDateTime(outputs('申請書')?['body/ya_voluntaryexpiry'], 'yyyy-MM-dd'))"
+              ]
+            },
+            "入力された期限": {
+              "runAfter": {
+                "期限": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Query",
+              "inputs": {
+                "from": "@outputs('期限')",
+                "where": "@not(empty(item()))"
+              }
+            },
+            "有効期限": {
+              "runAfter": {
+                "入力された期限": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Compose",
+              "inputs": "@first(sort(body('入力された期限')))"
+            },
+            "期限の一覧": {
+              "runAfter": {
+                "有効期限": [
+                  "Succeeded"
+                ]
+              },
+              "type": "Query",
+              "inputs": {
+                "from": "@createArray(if(empty(outputs('期限')[0]), '', concat('利用終了日: ', outputs('期限')[0])), if(empty(outputs('期限')[1]), '', concat('自賠責保険の期間終了日: ', outputs('期限')[1])), if(empty(outputs('期限')[2]), '', concat('車検の有効期限: ', outputs('期限')[2])), if(empty(outputs('期限')[3]), '', concat('任意保険の期間終了日: ', outputs('期限')[3])))",
+                "where": "@not(empty(item()))"
+              }
+            },
+            "期限が切れているとき": {
+              "runAfter": {
+                "期限の一覧": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "less": [
+                  "@outputs('有効期限')",
+                  "@formatDateTime(convertTimeZone(utcNow(), 'UTC', 'Tokyo Standard Time'), 'yyyy-MM-dd')"
+                ]
+              },
+              "actions": {
+                "期限切れを記録する": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateOnlyRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "ya_applications",
+                      "recordId": "@triggerOutputs()?['body/ya_applicationid']",
+                      "item/ya_approvalstatus": 100000004,
+                      "item/ya_approvalcomment": "期限が切れています (@{outputs('有効期限')})。更新した内容で申請してください。"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "期限切れを申請者に知らせる": {
+                  "runAfter": {
+                    "期限切れを記録する": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_office365",
+                      "operationId": "SendEmailV2",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                    },
+                    "parameters": {
+                      "emailMessage/To": "@outputs('申請者')?['body/internalemailaddress']",
+                      "emailMessage/Subject": "[マイカー通勤申請] 申請を差し戻しました",
+                      "emailMessage/Body": "<p>@{outputs('申請者')?['body/fullname']} さん</p><p>利用終了日・保険・車検のいずれかの期限が切れています。更新した内容を入力して、もう一度申請してください。</p><p>@{join(body('期限の一覧'), '<br>')}</p><p>申請書: @{outputs('申請書')?['body/ya_id']}<br>車両番号: @{outputs('申請書')?['body/ya_registrationnumber']}</p>"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "期限切れで終わる": {
+                  "runAfter": {
+                    "期限切れを申請者に知らせる": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "承認者": {
+              "runAfter": {
+                "期限が切れているとき": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "systemusers",
+                  "recordId": "@outputs('申請書')?['body/_ya_approvedby_value']",
+                  "$select": "fullname,internalemailaddress"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "承認を求めて待つ": {
+              "runAfter": {
+                "承認者": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnectionWebhook",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_approvals",
+                  "operationId": "StartAndWaitForAnApproval",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_approvals"
+                },
+                "parameters": {
+                  "approvalType": "Basic",
+                  "WebhookApprovalCreationInput/title": "マイカー通勤申請 @{outputs('申請書')?['body/ya_id']} (@{outputs('申請者')?['body/fullname']})",
+                  "WebhookApprovalCreationInput/assignedTo": "@{outputs('承認者')?['body/internalemailaddress']};",
+                  "WebhookApprovalCreationInput/details": "申請者: @{outputs('申請者')?['body/fullname']}\n\n申請理由: @{outputs('申請書')?['body/ya_reason']}\n\n通勤距離: @{outputs('申請書')?['body/ya_distance_km']} km\n\n車両番号: @{outputs('申請書')?['body/ya_registrationnumber']}\n\n駐車場所: @{outputs('申請書')?['body/ya_parkinglot']}\n\n@{join(body('期限の一覧'), decodeUriComponent('%0A%0A'))}\n\n許可証の有効期限（いちばん早い期限）: @{outputs('有効期限')}",
+                  "WebhookApprovalCreationInput/requestor": "@{outputs('申請者')?['body/internalemailaddress']};",
+                  "WebhookApprovalCreationInput/enableNotifications": true,
+                  "WebhookApprovalCreationInput/enableReassignment": true
+                },
+                "authentication": "@parameters('$authentication')"
+              },
+              "limit": {
+                "timeout": "P28D"
+              }
+            },
+            "最新の申請書": {
+              "runAfter": {
+                "承認を求めて待つ": [
+                  "Succeeded",
+                  "TimedOut"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "GetItem",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "ya_applications",
+                  "recordId": "@triggerOutputs()?['body/ya_applicationid']",
+                  "$select": "ya_approvalstatus,ya_approvalrun,ya_parkinglot"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "取り下げられたとき": {
+              "runAfter": {
+                "最新の申請書": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "or": [
+                  {
+                    "not": {
+                      "equals": [
+                        "@outputs('最新の申請書')?['body/ya_approvalstatus']",
+                        100000001
+                      ]
+                    }
+                  },
+                  {
+                    "not": {
+                      "equals": [
+                        "@outputs('最新の申請書')?['body/ya_approvalrun']",
+                        "@workflow()?['run']?['name']"
+                      ]
+                    }
+                  }
+                ]
+              },
+              "actions": {
+                "取り下げで終わる": {
+                  "runAfter": {},
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "回答がなかったとき": {
+              "runAfter": {
+                "取り下げられたとき": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "equals": [
+                  "@empty(outputs('承認を求めて待つ')?['body/outcome'])",
+                  true
+                ]
+              },
+              "actions": {
+                "時間切れを記録する": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateOnlyRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "ya_applications",
+                      "recordId": "@triggerOutputs()?['body/ya_applicationid']",
+                      "item/ya_approvalstatus": 100000004,
+                      "item/ya_approvalcomment": "28 日の間に回答がありませんでした。"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "時間切れを申請者に知らせる": {
+                  "runAfter": {
+                    "時間切れを記録する": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_office365",
+                      "operationId": "SendEmailV2",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                    },
+                    "parameters": {
+                      "emailMessage/To": "@outputs('申請者')?['body/internalemailaddress']",
+                      "emailMessage/Subject": "[マイカー通勤申請] 承認者の回答がありませんでした",
+                      "emailMessage/Body": "<p>@{outputs('申請者')?['body/fullname']} さん</p><p>28 日の間に承認者の回答がなかったため、差し戻しました。承認者に確かめて、もう一度申請してください。</p><p>申請書: @{outputs('申請書')?['body/ya_id']}<br>車両番号: @{outputs('申請書')?['body/ya_registrationnumber']}</p>"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "時間切れで終わる": {
+                  "runAfter": {
+                    "時間切れを申請者に知らせる": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "承認されなかったとき": {
+              "runAfter": {
+                "回答がなかったとき": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "not": {
+                  "equals": [
+                    "@outputs('承認を求めて待つ')?['body/outcome']",
+                    "Approve"
+                  ]
+                }
+              },
+              "actions": {
+                "却下を記録する": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateOnlyRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "ya_applications",
+                      "recordId": "@triggerOutputs()?['body/ya_applicationid']",
+                      "item/ya_approvalstatus": 100000003,
+                      "item/ya_approvalcomment": "@{first(outputs('承認を求めて待つ')?['body/responses'])?['comments']}"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "却下を申請者に知らせる": {
+                  "runAfter": {
+                    "却下を記録する": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_office365",
+                      "operationId": "SendEmailV2",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                    },
+                    "parameters": {
+                      "emailMessage/To": "@outputs('申請者')?['body/internalemailaddress']",
+                      "emailMessage/Subject": "[マイカー通勤申請] 申請が却下されました",
+                      "emailMessage/Body": "<p>@{outputs('申請者')?['body/fullname']} さん</p><p>申請が却下されました。</p><p>承認者: @{outputs('承認者')?['body/fullname']}<br>コメント: @{first(outputs('承認を求めて待つ')?['body/responses'])?['comments']}</p><p>申請書: @{outputs('申請書')?['body/ya_id']}<br>車両番号: @{outputs('申請書')?['body/ya_registrationnumber']}</p>"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "却下で終わる": {
+                  "runAfter": {
+                    "却下を申請者に知らせる": [
+                      "Succeeded"
+                    ]
+                  },
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Succeeded"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "今の許可証": {
+              "runAfter": {
+                "承認されなかったとき": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "ListRecords",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "ya_passes",
+                  "$select": "ya_passid",
+                  "$filter": "_ya_application_value eq @{triggerOutputs()?['body/ya_applicationid']} and statecode eq 0",
+                  "$orderby": "createdon desc",
+                  "$top": 1
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "許可証があるとき": {
+              "runAfter": {
+                "今の許可証": [
+                  "Succeeded"
+                ]
+              },
+              "type": "If",
+              "expression": {
+                "greater": [
+                  "@length(outputs('今の許可証')?['body/value'])",
+                  0
+                ]
+              },
+              "actions": {
+                "許可証を更新する": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps",
+                      "operationId": "UpdateOnlyRecord",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "parameters": {
+                      "entityName": "ya_passes",
+                      "recordId": "@first(outputs('今の許可証')?['body/value'])?['ya_passid']",
+                      "item/ya_passstatus": 100000000,
+                      "item/ya_holdername": "@outputs('申請者')?['body/fullname']",
+                      "item/ya_registrationnumber": "@outputs('申請書')?['body/ya_registrationnumber']",
+                      "item/ya_parkinglot": "@outputs('最新の申請書')?['body/ya_parkinglot']",
+                      "item/ya_validfrom": "@convertTimeZone(outputs('申請書')?['body/ya_startdate'], 'UTC', 'Tokyo Standard Time', 'yyyy-MM-dd')",
+                      "item/ya_validuntil": "@outputs('有効期限')",
+                      "item/ya_noticedfor": null
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "else": {
+                "actions": {
+                  "許可証を作る": {
+                    "runAfter": {},
+                    "type": "OpenApiConnection",
+                    "inputs": {
+                      "host": {
+                        "connectionName": "shared_commondataserviceforapps",
+                        "operationId": "CreateRecord",
+                        "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                      },
+                      "parameters": {
+                        "entityName": "ya_passes",
+                        "item/ya_passstatus": 100000000,
+                        "item/ya_holdername": "@outputs('申請者')?['body/fullname']",
+                        "item/ya_registrationnumber": "@outputs('申請書')?['body/ya_registrationnumber']",
+                        "item/ya_parkinglot": "@outputs('最新の申請書')?['body/ya_parkinglot']",
+                        "item/ya_validfrom": "@convertTimeZone(outputs('申請書')?['body/ya_startdate'], 'UTC', 'Tokyo Standard Time', 'yyyy-MM-dd')",
+                        "item/ya_validuntil": "@outputs('有効期限')",
+                        "item/ya_Application@odata.bind": "/ya_applications(@{triggerOutputs()?['body/ya_applicationid']})",
+                        "item/ownerid@odata.bind": "/systemusers(@{outputs('申請書')?['body/_createdby_value']})"
+                      },
+                      "authentication": "@parameters('$authentication')"
+                    }
+                  }
+                }
+              }
+            },
+            "承認を記録する": {
+              "runAfter": {
+                "許可証があるとき": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_commondataserviceforapps",
+                  "operationId": "UpdateOnlyRecord",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                },
+                "parameters": {
+                  "entityName": "ya_applications",
+                  "recordId": "@triggerOutputs()?['body/ya_applicationid']",
+                  "item/ya_approvalstatus": 100000002,
+                  "item/ya_approvalcomment": "@{first(outputs('承認を求めて待つ')?['body/responses'])?['comments']}",
+                  "item/ya_approvedon": "@utcNow()"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            },
+            "承認を申請者に知らせる": {
+              "runAfter": {
+                "承認を記録する": [
+                  "Succeeded"
+                ]
+              },
+              "type": "OpenApiConnection",
+              "inputs": {
+                "host": {
+                  "connectionName": "shared_office365",
+                  "operationId": "SendEmailV2",
+                  "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                },
+                "parameters": {
+                  "emailMessage/To": "@outputs('申請者')?['body/internalemailaddress']",
+                  "emailMessage/Subject": "[マイカー通勤申請] 申請が承認されました",
+                  "emailMessage/Body": "<p>@{outputs('申請者')?['body/fullname']} さん</p><p>申請が承認され、駐車許可証を発行しました。アプリ「マイカー通勤申請」の「許可証の表示と印刷」で印刷してください。</p><p>有効期限: @{outputs('有効期限')}</p><p>申請書: @{outputs('申請書')?['body/ya_id']}<br>車両番号: @{outputs('申請書')?['body/ya_registrationnumber']}</p>"
+                },
+                "authentication": "@parameters('$authentication')"
+              }
+            }
+          }
+        },
+        "失敗したときの処理": {
+          "runAfter": {
+            "マイカー通勤申請の承認の処理": [
+              "Failed",
+              "TimedOut"
+            ]
+          },
+          "type": "Scope",
+          "actions": {
+            "管理者のメールがあるとき": {
+              "runAfter": {},
+              "type": "If",
+              "expression": {
+                "contains": [
+                  "@parameters('Dangozaka 管理者のメール (ya_dangozaka_adminmail)')",
+                  "@@"
+                ]
+              },
+              "actions": {
+                "管理者に通知する": {
+                  "runAfter": {},
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_office365",
+                      "operationId": "SendEmailV2",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365"
+                    },
+                    "parameters": {
+                      "emailMessage/To": "@parameters('Dangozaka 管理者のメール (ya_dangozaka_adminmail)')",
+                      "emailMessage/Subject": "[Dangozaka] 承認の処理に失敗しました",
+                      "emailMessage/Body": "<p>フロー「マイカー通勤申請の承認」の実行に失敗しました。</p><p><a href=\"https://make.powerautomate.com/environments/@{workflow()?['tags']?['environmentName']}/flows/@{workflow()?['name']}/runs/@{workflow()?['run']?['name']}\">実行の詳細</a></p>"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              },
+              "else": {
+                "actions": {}
+              }
+            },
+            "失敗で終了する": {
+              "runAfter": {
+                "管理者のメールがあるとき": [
+                  "Succeeded",
+                  "Failed",
+                  "TimedOut",
+                  "Skipped"
+                ]
+              },
+              "type": "Terminate",
+              "inputs": {
+                "runStatus": "Failed",
+                "runError": {
+                  "message": "承認の処理に失敗しました"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}
